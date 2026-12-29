@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Calculadora</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;height:100%;background:#000;color:#fff;overscroll-behavior:none;
+    font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%;
+  }
+  button,input{font-family:inherit;}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;}
+  .calc-card{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+
+  /* ===== Calculadora ===== */
+  .calc-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:#0d0d0d;border-bottom:1px solid #222;color:#fff;padding:12px 16px;
+  }
+  .calc-ttl{font:700 20px 'Space Grotesk',system-ui,sans-serif;}
+  .calc-head-actions{display:flex;align-items:center;gap:10px;}
+  .calc-switch{
+    border:1px solid #6FD24B;background:transparent;color:#6FD24B;
+    border-radius:999px;padding:6px 12px;font:600 13px 'Space Grotesk',sans-serif;
+    cursor:pointer;touch-action:manipulation;
+  }
+  .calc-switch:active{background:#16300c;}
+  .calc-snd{border:0;background:transparent;font-size:22px;line-height:1;padding:6px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+  .calc-body{padding:14px;}
+  .calc-display{
+    display:flex;flex-direction:column;justify-content:flex-end;height:100px;padding:2px 4px 8px;
+  }
+  .calc-hist-panel{margin-bottom:4px;}
+  .calc-hist-head{
+    display:flex;justify-content:space-between;align-items:center;
+    color:#cfcfcf;font-weight:600;font-size:14px;padding:2px 2px 10px;
+  }
+  .calc-history{height:min(330px,48vh);overflow-y:auto;}
+  .calc-hist-item{
+    text-align:right;color:#bdbdbd;font-size:16px;padding:12px 4px;cursor:pointer;
+    border-bottom:1px solid #1f1f1f;white-space:nowrap;overflow-x:auto;scrollbar-width:none;
+  }
+  .calc-hist-item:active{background:#171717;}
+  .calc-hist-empty{color:#666;text-align:center;padding:40px 0;font-size:14px;}
+  .calc-hist-btn{display:flex;align-items:center;justify-content:center;padding:6px 12px;}
+  .calc-hist-btn.activo{border-color:#6FD24B;color:#6FD24B;}
+  .calc-expr{
+    font-size:34px;color:#fff;text-align:right;min-height:42px;line-height:42px;
+    overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  }
+  .calc-expr::-webkit-scrollbar{display:none;}
+  .calc-result{
+    font-size:36px;color:#4DA3FF;font-weight:600;text-align:right;min-height:44px;line-height:44px;
+    overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  }
+  .calc-result::-webkit-scrollbar{display:none;}
+  .calc-display.done .calc-expr{font-size:18px;color:#8a8a8a;min-height:42px;line-height:42px;}
+  .calc-display.done .calc-result{font-size:52px;color:#4DA3FF;font-weight:700;line-height:60px;min-height:60px;}
+  .calc-display.error .calc-result{color:#F0705F;font-size:15px;}
+  .calc-toolrow{
+    display:flex;justify-content:space-between;gap:10px;padding:8px 0;
+    border-top:1px solid #2a2a2a;margin-bottom:10px;
+  }
+  .calc-tool{
+    border:1px solid #444;background:transparent;color:#cfcfcf;border-radius:6px;
+    padding:6px 14px;font:700 13px 'Space Grotesk',sans-serif;letter-spacing:.5px;
+    cursor:pointer;touch-action:manipulation;
+  }
+  .calc-tool:active{background:#222;}
+  .calc-toolrow .calc-tool{min-height:50px;}
+  #calc-back{min-width:92px;font-size:26px;padding:6px 26px;line-height:1;}
+  .calc-keys{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 auto;
+    width:min(100%,max(240px,calc((100vh - 360px) * .8)));
+    width:min(100%,max(240px,calc((100dvh - 360px) * .8)));
+    container-type:inline-size;
+    user-select:none;-webkit-user-select:none;
+  }
+  .calc-key{
+    aspect-ratio:1;border-radius:50%;border:0;background:#171717;color:#fff;
+    font-family:'Space Grotesk',sans-serif;font-size:26px;font-size:8cqw;font-weight:500;
+    display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .calc-key:active{background:#2c2c2c;}
+  .calc-key.op{color:#6FD24B;font-size:30px;font-size:9.5cqw;}
+  .calc-key.clr{color:#F0705F;}
+  .calc-key.eq{background:#2E8B0C;color:#fff;font-size:30px;font-size:9.5cqw;}
+  .calc-key.eq:active{background:#3aa311;}
+  .imp-block{margin-bottom:22px;}
+  .imp-label{font-size:12px;color:#9a9a9a;margin-bottom:8px;}
+  .imp-line{display:flex;align-items:center;gap:10px;}
+  .imp-input{
+    flex:0 0 36%;min-width:0;background:#171717;border:1px solid #3a3a3a;border-radius:10px;
+    color:#fff;font:600 20px 'JetBrains Mono',monospace;padding:14px 12px;text-align:right;
+  }
+  .imp-input:focus{outline:none;border-color:#6FD24B;}
+  .imp-input::placeholder{color:#555;}
+  .imp-op{color:#6FD24B;font-weight:700;font-size:16px;white-space:nowrap;}
+  .imp-out{
+    flex:1;min-width:0;background:#0d0d0d;border:1px solid #2e2e2e;border-radius:10px;
+    padding:14px 12px;text-align:right;font:600 20px 'JetBrains Mono',monospace;color:#fff;
+    overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  }
+  .imp-out::-webkit-scrollbar{display:none;}
+  .imp-out.vacio{color:#555;}
+
+  /* Calculadora a pantalla completa */
+  .calc-head{padding-top:calc(12px + env(safe-area-inset-top, 0px));}
+  .calc-body{
+    flex:1;min-height:0;display:flex;flex-direction:column;
+    padding:12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  #calc-view-normal,#calc-view-impuesto{flex:1;min-height:0;display:flex;flex-direction:column;}
+  #calc-view-normal .calc-display{flex:1;height:auto;min-height:90px;}
+  #calc-view-normal .calc-keys{
+    width:min(100%,520px,max(240px,calc((100vh - 280px) * .8)));
+    width:min(100%,520px,max(240px,calc((100dvh - 280px) * .8)));
+  }
+  .calc-hist-panel{flex:1;min-height:0;display:flex;flex-direction:column;}
+  .calc-history{flex:1;height:auto;min-height:0;}
+  .imp-top{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:4px 0 12px;}
+  .imp-input{font-size:24px;cursor:pointer;}
+  .imp-input.activo{border-color:#6FD24B;box-shadow:0 0 0 1px #6FD24B;}
+  .imp-out{font-size:24px;}
+  .imp-keys{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 auto;
+    width:min(100%,520px,max(240px,calc(100vh - 400px)));
+    width:min(100%,520px,max(240px,calc(100dvh - 400px)));
+    container-type:inline-size;user-select:none;-webkit-user-select:none;
+  }
+  .imp-keys .calc-key{font-size:26px;font-size:8cqw;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="calc-card">
+    <div class="calc-head">
+      <div class="calc-ttl" id="calc-title">Calculadora</div>
+      <div class="calc-head-actions">
+        <button type="button" class="calc-snd" id="calc-snd" aria-label="Sonido de teclas">🔊</button>
+        <button type="button" class="calc-switch" id="calc-switch">⇄ Impuesto</button>
+      </div>
+    </div>
+    <div class="calc-body">
+      <div id="calc-view-normal">
+        <div class="calc-display" id="calc-display">
+          <div class="calc-expr" id="calc-expr">0</div>
+          <div class="calc-result" id="calc-result"></div>
+        </div>
+        <div class="calc-toolrow">
+          <button type="button" class="calc-tool calc-hist-btn" id="calc-hist-btn" aria-label="Historial" title="Historial"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+          <button type="button" class="calc-tool" id="calc-back" aria-label="Borrar último">⌫</button>
+        </div>
+        <div class="calc-hist-panel" id="calc-hist-panel" style="display:none;">
+          <div class="calc-hist-head"><span>Historial</span><button type="button" class="calc-tool" id="calc-hist-clear">Borrar historial</button></div>
+          <div class="calc-history" id="calc-history"></div>
+        </div>
+        <div class="calc-keys" id="calc-keys">
+          <button type="button" class="calc-key clr" data-k="C">C</button>
+          <button type="button" class="calc-key op" data-k="()">( )</button>
+          <button type="button" class="calc-key op" data-k="%">%</button>
+          <button type="button" class="calc-key op" data-k="÷">÷</button>
+          <button type="button" class="calc-key" data-k="7">7</button>
+          <button type="button" class="calc-key" data-k="8">8</button>
+          <button type="button" class="calc-key" data-k="9">9</button>
+          <button type="button" class="calc-key op" data-k="×">×</button>
+          <button type="button" class="calc-key" data-k="4">4</button>
+          <button type="button" class="calc-key" data-k="5">5</button>
+          <button type="button" class="calc-key" data-k="6">6</button>
+          <button type="button" class="calc-key op" data-k="−">−</button>
+          <button type="button" class="calc-key" data-k="1">1</button>
+          <button type="button" class="calc-key" data-k="2">2</button>
+          <button type="button" class="calc-key" data-k="3">3</button>
+          <button type="button" class="calc-key op" data-k="+">+</button>
+          <button type="button" class="calc-key" data-k="00">00</button>
+          <button type="button" class="calc-key" data-k="0">0</button>
+          <button type="button" class="calc-key" data-k=".">.</button>
+          <button type="button" class="calc-key eq" data-k="=">=</button>
+        </div>
+      </div>
+      <div id="calc-view-impuesto" style="display:none;">
+        <div class="imp-top">
+          <div class="imp-block">
+            <div class="imp-label">Quitar impuesto (precio con impuesto → precio base)</div>
+            <div class="imp-line">
+              <input type="text" inputmode="none" readonly maxlength="12" class="imp-input activo" id="imp-in-1" placeholder="Precio" autocomplete="off">
+              <span class="imp-op">÷ 1.15</span>
+              <div class="imp-out vacio" id="imp-out-1">0.00</div>
+            </div>
+          </div>
+          <div class="imp-block">
+            <div class="imp-label">Agregar impuesto (precio base → precio con impuesto)</div>
+            <div class="imp-line">
+              <input type="text" inputmode="none" readonly maxlength="12" class="imp-input" id="imp-in-2" placeholder="Precio" autocomplete="off">
+              <span class="imp-op">+ 1.15</span>
+              <div class="imp-out vacio" id="imp-out-2">0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="imp-keys" id="imp-keys">
+          <button type="button" class="calc-key" data-ik="7">7</button>
+          <button type="button" class="calc-key" data-ik="8">8</button>
+          <button type="button" class="calc-key" data-ik="9">9</button>
+          <button type="button" class="calc-key clr" data-ik="back" aria-label="Borrar">⌫</button>
+          <button type="button" class="calc-key" data-ik="4">4</button>
+          <button type="button" class="calc-key" data-ik="5">5</button>
+          <button type="button" class="calc-key" data-ik="6">6</button>
+          <button type="button" class="calc-key clr" data-ik="C" aria-label="Limpiar todo">C</button>
+          <button type="button" class="calc-key" data-ik="1">1</button>
+          <button type="button" class="calc-key" data-ik="2">2</button>
+          <button type="button" class="calc-key" data-ik="3">3</button>
+          <span></span>
+          <button type="button" class="calc-key" data-ik="00">00</button>
+          <button type="button" class="calc-key" data-ik="0">0</button>
+          <button type="button" class="calc-key" data-ik=".">.</button>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Calculadora =====
+const IMPUESTO_FACTOR = 1.15;   // 15 % ISV
+const CALC_OPS = '+−×÷';
+let calcExpr = '', calcDone = false, calcLastExpr = '', calcError = '', calcHist = [], calcVista = 'normal';
+
+function calcTokens(s){
+  const out = [], re = /(\d+\.?\d*|\.\d+)|([+−×÷()%])/g;
+  let m, last = 0;
+  while((m = re.exec(s))){
+    if(m.index !== last) return null;
+    last = re.lastIndex;
+    out.push(m[1] !== undefined ? {n: parseFloat(m[1])} : {o: m[2]});
+  }
+  return last === s.length ? out : null;
+}
+// Devuelve número, 'div0' o null (expresión inválida). Sin eval().
+function calcEvaluar(s){
+  const tk = calcTokens(s);
+  if(!tk || !tk.length) return null;
+  let p = 0;
+  const isO = (t, c) => t && t.o === c;
+  function factor(){
+    const t = tk[p];
+    if(!t) throw new Error('x');
+    let f;
+    if(t.o === '−'){ p++; f = factor(); return {v: -f.v, pct: f.pct}; }
+    if(t.o === '+'){ p++; return factor(); }
+    if(t.o === '('){ p++; const e = expr(); if(isO(tk[p], ')')) p++; f = {v: e.v, pct: false}; }
+    else if(t.n !== undefined){ p++; f = {v: t.n, pct: false}; }
+    else throw new Error('x');
+    while(isO(tk[p], '%')){ p++; f = {v: f.v / 100, pct: true}; }
+    return f;
+  }
+  function term(){
+    let l = factor();
+    for(;;){
+      const t = tk[p];
+      if(t && (t.o === '×' || t.o === '÷')){
+        p++; const r = factor();
+        if(t.o === '×') l = {v: l.v * r.v, pct: false};
+        else { if(r.v === 0) throw new Error('div0'); l = {v: l.v / r.v, pct: false}; }
+      } else if(t && (t.o === '(' || t.n !== undefined)){
+        const r = factor(); l = {v: l.v * r.v, pct: false};   // multiplicación implícita
+      } else break;
+    }
+    return l;
+  }
+  function expr(){
+    let l = term();
+    while(tk[p] && (tk[p].o === '+' || tk[p].o === '−')){
+      const op = tk[p].o; p++;
+      const r = term();
+      const rv = r.pct ? l.v * r.v : r.v;   // 200+10% = 200+20
+      l = {v: op === '+' ? l.v + rv : l.v - rv, pct: false};
+    }
+    return l;
+  }
+  try{
+    const r = expr();
+    return p < tk.length ? null : r.v;
+  }catch(e){ return e.message === 'div0' ? 'div0' : null; }
+}
+function calcLimpiarParaEval(s){
+  let t = s.replace(/[+−×÷(]+$/, '');
+  if(!t) return '';
+  const open = (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length;
+  return t + ')'.repeat(Math.max(open, 0));
+}
+function calcFormatNum(v){
+  if(!isFinite(v)) return 'Error';
+  v = parseFloat(v.toPrecision(12));
+  let s = String(v);
+  if(s.includes('e')) s = v.toExponential(6).replace(/\.?0+e/, 'e');
+  return s.replace('-', '−');
+}
+function calcGrupo(s){
+  if(s.includes('e') || s === 'Error') return s;
+  const neg = s.startsWith('−');
+  const body = neg ? s.slice(1) : s;
+  const [i, d] = body.split('.');
+  return (neg ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d !== undefined ? '.' + d : '');
+}
+function calcAjustarFuente(el, len, base){
+  el.style.fontSize = len > 22 ? Math.round(base * .55) + 'px' : len > 14 ? Math.round(base * .75) + 'px' : '';
+}
+function calcRender(){
+  const disp = document.getElementById('calc-display');
+  const exprEl = document.getElementById('calc-expr');
+  const resEl = document.getElementById('calc-result');
+  disp.classList.toggle('done', calcDone);
+  disp.classList.toggle('error', !!calcError);
+  if(calcError){
+    exprEl.textContent = calcExpr || '0';
+    resEl.textContent = calcError;
+    exprEl.style.fontSize = '';
+    resEl.style.fontSize = '';
+  } else if(calcDone){
+    exprEl.textContent = calcLastExpr + ' =';
+    resEl.textContent = calcGrupo(calcExpr);
+    exprEl.style.fontSize = '';
+    calcAjustarFuente(resEl, resEl.textContent.length, 52);
+  } else {
+    exprEl.textContent = calcExpr || '0';
+    calcAjustarFuente(exprEl, exprEl.textContent.length, 34);
+    let prev = '';
+    const limpio = calcLimpiarParaEval(calcExpr);
+    if(limpio){
+      const ev = calcEvaluar(limpio);
+      if(typeof ev === 'number'){
+        const f = calcFormatNum(ev);
+        if(f !== calcExpr && f !== 'Error') prev = calcGrupo(f);
+      }
+    }
+    resEl.textContent = prev;
+    calcAjustarFuente(resEl, prev.length, 36);
+  }
+  exprEl.scrollLeft = exprEl.scrollWidth;
+  const h = document.getElementById('calc-history');
+  h.innerHTML = '';
+  if(!calcHist.length){
+    h.innerHTML = '<div class="calc-hist-empty">Sin operaciones todavía</div>';
+  } else {
+    calcHist.slice(-50).reverse().forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'calc-hist-item';
+      d.textContent = it.e + ' = ' + calcGrupo(it.r);
+      d.dataset.r = it.r;
+      h.appendChild(d);
+    });
+  }
+}
+function calcPress(k){
+  const esDigito = /^[0-9]$/.test(k);
+  calcError = '';
+  if(calcDone && k !== '='){
+    if(esDigito || k === '.' || k === '00') calcExpr = '';
+    calcDone = false;
+  } else if(calcDone && k === '='){
+    calcRender(); return;
+  }
+  const last = calcExpr.slice(-1);
+  if(k === 'C'){
+    calcExpr = ''; calcLastExpr = '';
+  } else if(esDigito){
+    if(last === ')' || last === '%') calcExpr += '×';
+    if(calcExpr.match(/[0-9.]*$/)[0] === '0') calcExpr = calcExpr.slice(0, -1);
+    calcExpr += k;
+  } else if(k === '.'){
+    if(last === ')' || last === '%') calcExpr += '×';
+    const seg = calcExpr.match(/[0-9.]*$/)[0];
+    if(seg.includes('.')) { calcRender(); return; }
+    if(seg === '') calcExpr += '0';
+    calcExpr += '.';
+  } else if(CALC_OPS.includes(k)){
+    const base = calcExpr.replace(/[+−×÷]+$/, '');
+    if(base === '' || base.endsWith('(')){
+      if(k === '−') calcExpr = base + '−';
+    } else calcExpr = base + k;
+  } else if(k === '%'){
+    if(/[0-9)%]/.test(last)) calcExpr += '%';
+  } else if(k === '()'){
+    const open = (calcExpr.match(/\(/g) || []).length - (calcExpr.match(/\)/g) || []).length;
+    if(calcExpr === '' || /[+−×÷(]/.test(last)) calcExpr += '(';
+    else if(open > 0 && /[0-9)%]/.test(last)) calcExpr += ')';
+    else calcExpr += '×(';
+  } else if(k === '00'){
+    if(last === ')' || last === '%') calcExpr += '×';
+    const seg = calcExpr.match(/[0-9.]*$/)[0];
+    if(seg === '') calcExpr += '0';
+    else if(seg !== '0') calcExpr += '00';
+  } else if(k === 'back'){
+    calcExpr = calcExpr.slice(0, -1);
+  } else if(k === '='){
+    const limpio = calcLimpiarParaEval(calcExpr);
+    if(limpio){
+      const ev = calcEvaluar(limpio);
+      if(ev === 'div0'){ calcError = 'No se puede dividir entre 0'; }
+      else if(typeof ev !== 'number'){ calcError = 'Formato no válido'; }
+      else {
+        const f = calcFormatNum(ev);
+        if(f === 'Error'){ calcError = 'Error'; }
+        else {
+          if(f !== limpio) calcHist.push({e: limpio, r: f});
+          calcLastExpr = limpio;
+          calcExpr = f;
+          calcDone = true;
+        }
+      }
+    }
+  }
+  calcRender();
+}
+function setCalcVista(v){
+  calcVista = v;
+  document.getElementById('calc-view-normal').style.display = v === 'normal' ? '' : 'none';
+  document.getElementById('calc-view-impuesto').style.display = v === 'impuesto' ? '' : 'none';
+  document.getElementById('calc-title').textContent = v === 'normal' ? 'Calculadora' : 'Impuesto';
+  document.getElementById('calc-switch').textContent = v === 'normal' ? '⇄ Impuesto' : '⇄ Calculadora';
+}
+document.getElementById('calc-switch').addEventListener('click', () => {
+  setCalcVista(calcVista === 'normal' ? 'impuesto' : 'normal');
+});
+document.getElementById('calc-keys').addEventListener('click', e => {
+  const b = e.target.closest('.calc-key');
+  if(b) calcPress(b.dataset.k);
+});
+document.getElementById('calc-back').addEventListener('click', () => calcPress('back'));
+function calcToggleHistorial(abrir){
+  const panel = document.getElementById('calc-hist-panel');
+  if(abrir === undefined) abrir = panel.style.display === 'none';
+  panel.style.display = abrir ? '' : 'none';
+  document.getElementById('calc-keys').style.display = abrir ? 'none' : '';
+  document.getElementById('calc-hist-btn').classList.toggle('activo', abrir);
+}
+document.getElementById('calc-hist-btn').addEventListener('click', () => calcToggleHistorial());
+document.getElementById('calc-hist-clear').addEventListener('click', () => { calcHist = []; calcRender(); });
+document.getElementById('calc-history').addEventListener('click', e => {
+  const it = e.target.closest('.calc-hist-item');
+  if(!it) return;
+  const r = it.dataset.r;
+  calcError = '';
+  if(calcExpr === '' || calcDone){ calcExpr = r; }
+  else if(/[+−×÷(]$/.test(calcExpr)){ calcExpr += r; }
+  else { calcExpr += '×' + r; }
+  calcDone = false;
+  calcToggleHistorial(false);
+  calcRender();
+});
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if(calcVista === 'impuesto'){
+    let ik = null;
+    if(/^[0-9]$/.test(k)) ik = k;
+    else if(k === '.' || k === ',') ik = '.';
+    else if(k === 'Backspace') ik = 'back';
+    else if(k === 'Delete' || k === 'Escape') ik = 'C';
+    else if(k === 'Tab'){ e.preventDefault(); impSetActivo(impActivo === 1 ? 2 : 1); return; }
+    if(ik){ e.preventDefault(); impPress(ik); }
+    return;
+  }
+  let map = null;
+  if(/^[0-9]$/.test(k)) map = k;
+  else if(k === '.' || k === ',') map = '.';
+  else if(k === '+') map = '+';
+  else if(k === '-') map = '−';
+  else if(k === '*' || k === 'x' || k === 'X') map = '×';
+  else if(k === '/') map = '÷';
+  else if(k === '%') map = '%';
+  else if(k === '(' || k === ')') map = '()';
+  else if(k === 'Enter' || k === '=') map = '=';
+  else if(k === 'Backspace') map = 'back';
+  else if(k === 'Delete') map = 'C';
+  if(map){ e.preventDefault(); calcPress(map); }
+});
+
+// Vista Impuesto: máximo 4 decimales (mínimo 2)
+function impFmt(n){
+  n = Math.round((n + Number.EPSILON) * 1e4) / 1e4;
+  return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+}
+function impSanear(v){
+  v = v.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+  const i = v.indexOf('.');
+  if(i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+  return v;
+}
+function impCalcular(){
+  const filas = [
+    ['imp-in-1', 'imp-out-1', n => n / IMPUESTO_FACTOR],
+    ['imp-in-2', 'imp-out-2', n => n * IMPUESTO_FACTOR]
+  ];
+  filas.forEach(([i, o, fn]) => {
+    const n = parseFloat(document.getElementById(i).value);
+    const out = document.getElementById(o);
+    if(isNaN(n)){ out.textContent = '0.00'; out.classList.add('vacio'); }
+    else { out.textContent = impFmt(fn(n)); out.classList.remove('vacio'); }
+  });
+}
+['imp-in-1', 'imp-in-2'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    const limpio = impSanear(e.target.value);
+    if(limpio !== e.target.value) e.target.value = limpio;
+    impCalcular();
+  });
+});
+let impActivo = 1;
+function impSetActivo(n){
+  impActivo = n;
+  document.getElementById('imp-in-1').classList.toggle('activo', n === 1);
+  document.getElementById('imp-in-2').classList.toggle('activo', n === 2);
+}
+function impPress(k){
+  const inp = document.getElementById('imp-in-' + impActivo);
+  let v = inp.value;
+  if(k === 'C'){
+    document.getElementById('imp-in-1').value = '';
+    document.getElementById('imp-in-2').value = '';
+    impSetActivo(1);
+    impCalcular();
+    return;
+  }
+  if(k === 'back') v = v.slice(0, -1);
+  else if(k === '.'){
+    if(v.includes('.')) return;
+    v = (v === '' ? '0' : v) + '.';
+  } else if(k === '00'){
+    if(v === '') v = '0';
+    else if(v !== '0') v = (v + '00').slice(0, 12);
+  } else {
+    if(v.length >= 12) return;
+    v = (v === '0' ? '' : v) + k;
+  }
+  inp.value = v;
+  impCalcular();
+}
+['imp-in-1', 'imp-in-2'].forEach((id, i) => {
+  document.getElementById(id).addEventListener('click', () => impSetActivo(i + 1));
+  document.getElementById(id).addEventListener('focus', () => impSetActivo(i + 1));
+});
+document.getElementById('imp-keys').addEventListener('click', e => {
+  const b = e.target.closest('.calc-key');
+  if(b) impPress(b.dataset.ik);
+});
+
+
+// ===== Sonido de teclas (sintetizado con Web Audio; respeta el interruptor de silencio de iOS) =====
+let sndOn = true, sndCtx = null, sndNoise = null, sndLast = 0;
+try{ sndOn = localStorage.getItem('calc-sonido') !== '0'; }catch(e){}
+function sndInit(){
+  if(sndCtx){ if(sndCtx.state === 'suspended') sndCtx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  sndCtx = new AC();
+  const n = Math.floor(sndCtx.sampleRate * 0.03);
+  sndNoise = sndCtx.createBuffer(1, n, sndCtx.sampleRate);
+  const d = sndNoise.getChannelData(0);
+  for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  if(sndCtx.state === 'suspended') sndCtx.resume();
+}
+function sndClick(tipo){
+  if(!sndOn || !sndCtx || sndCtx.state !== 'running') return;
+  sndLast = Date.now();
+  const t = sndCtx.currentTime;
+  const grave = tipo === 'back' || tipo === 'clr';
+  const src = sndCtx.createBufferSource(); src.buffer = sndNoise;
+  const hp = sndCtx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = grave ? 1100 : 2200; hp.Q.value = .8;
+  const g = sndCtx.createGain(); g.gain.value = .55;
+  src.connect(hp); hp.connect(g); g.connect(sndCtx.destination); src.start(t);
+  const o = sndCtx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(grave ? 520 : 900, t);
+  o.frequency.exponentialRampToValueAtTime(grave ? 260 : 480, t + .04);
+  const g2 = sndCtx.createGain();
+  g2.gain.setValueAtTime(.22, t); g2.gain.exponentialRampToValueAtTime(.001, t + .05);
+  o.connect(g2); g2.connect(sndCtx.destination); o.start(t); o.stop(t + .06);
+}
+function sndTipo(el){
+  if(el.closest('#calc-back') || el.dataset.ik === 'back') return 'back';
+  if(el.dataset.k === 'C' || el.dataset.ik === 'C') return 'clr';
+  return 'key';
+}
+const SND_SEL = '.calc-key, .calc-tool, .calc-switch';
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest(SND_SEL);
+  if(b) sndClick(sndTipo(b));
+});
+// iOS solo permite activar el audio dentro de un toque completo (touchend/click)
+['touchend', 'click'].forEach(ev => document.addEventListener(ev, e => {
+  sndInit();
+  const b = e.target.closest(SND_SEL);
+  if(b && Date.now() - sndLast > 200) sndClick(sndTipo(b));
+}, {passive: true}));
+function sndRender(){ document.getElementById('calc-snd').textContent = sndOn ? '🔊' : '🔇'; }
+document.getElementById('calc-snd').addEventListener('click', () => {
+  sndOn = !sndOn;
+  try{ localStorage.setItem('calc-sonido', sndOn ? '1' : '0'); }catch(e){}
+  sndRender();
+  sndClick('key');
+});
+sndRender();
+
+// Inicio: abre en Impuesto
+setCalcVista('impuesto');
+impSetActivo(1);
+calcRender();
+impCalcular();
+</script>
+</body>
+</html>
